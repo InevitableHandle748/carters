@@ -56,21 +56,35 @@ export async function POST(request: Request) {
     const body = await request.json();
     const userId = (session.user as any)?.id;
 
-    // Generate case number
-    const count = await prisma.request.count();
-    const caseNumber = `REQ-2026-${String(count + 1).padStart(4, '0')}`;
-
     const { items, ipAddress, dropShipStoreId, ...requestData } = body ?? {};
 
-    const newRequest = await prisma.request.create({
-      data: {
-        ...requestData,
-        caseNumber,
-        userId,
-        ...(ipAddress ? { ipAddress } : {}),
-        ...(dropShipStoreId ? { dropShipStoreId } : {}),
-      },
-    });
+    // Generate case number from the highest existing number (not the row count,
+    // which collides after requests are deleted). Retry on a unique-key clash.
+    const prefix = `REQ-${new Date().getFullYear()}-`;
+    let newRequest: any = null;
+    let caseNumber = '';
+    for (let attempt = 0; attempt < 5 && !newRequest; attempt++) {
+      const last = await prisma.request.findFirst({
+        where: { caseNumber: { startsWith: prefix } },
+        orderBy: { caseNumber: 'desc' },
+        select: { caseNumber: true },
+      });
+      const lastNum = parseInt(last?.caseNumber?.slice(prefix.length) ?? '0', 10) || 0;
+      caseNumber = `${prefix}${String(lastNum + 1 + attempt).padStart(4, '0')}`;
+      try {
+        newRequest = await prisma.request.create({
+          data: {
+            ...requestData,
+            caseNumber,
+            userId,
+            ...(ipAddress ? { ipAddress } : {}),
+            ...(dropShipStoreId ? { dropShipStoreId } : {}),
+          },
+        });
+      } catch (e: any) {
+        if (e?.code !== 'P2002' || attempt === 4) throw e;
+      }
+    }
 
     // Create request items
     if (items && Array.isArray(items)) {
