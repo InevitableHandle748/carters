@@ -70,7 +70,7 @@ In **Project Settings -> Environment Variables**, add every variable listed in
 | `NEXTAUTH_SECRET` | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Your Vercel URL, e.g. `https://your-project.vercel.app` |
 
-Optional (only if you keep those features): `ABACUSAI_API_KEY`, `WEB_APP_ID`,
+Optional (only if you keep those features): `NOTIFY_API_KEY`, `WEB_APP_ID`,
 `NOTIF_ID_EQUIPMENT_REQUEST_SUBMITTED`, `NOTIF_ID_REQUEST_STATUS_UPDATE`,
 `EMERGENCY_ACCESS_KEY`.
 
@@ -127,7 +127,7 @@ using in production.
 
 ## Notes on features that depend on external services
 
-- **Email notifications** call the Abacus.AI email API using `ABACUSAI_API_KEY`.
+- **Email notifications** call the hosted email API using `NOTIFY_API_KEY`.
   If you migrate fully off that platform, swap this for your own email provider
   (e.g. Resend, SendGrid) in the notification-sending code.
 - **Image optimization** is disabled (`images.unoptimized = true` in
